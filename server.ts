@@ -200,7 +200,7 @@ function deleteUploadedFiles(files: Express.Multer.File[] = []) {
   files.forEach((file) => {
     try {
       if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
-    } catch {}
+    } catch { }
   });
 }
 
@@ -225,41 +225,59 @@ function normalizeItems(items: any): OrderItem[] {
 async function generateBakongDeepLink(qrString: string) {
   if (!BAKONG_TOKEN) return undefined;
 
-  try {
-    const response = await axios.post(
-      `${BAKONG_BASE_URL}/v1/generate_deeplink_by_qr`,
-      {
-        qr: qrString,
-        sourceInfo: {
-          appIconUrl: 'https://bakong.nbc.gov.kh/images/logo.svg',
-          appName: 'CS Drone Store',
-          appDeepLinkCallback: FRONTEND_URL,
-        },
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${BAKONG_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        timeout: 5000,
-        validateStatus: () => true,
-      }
-    );
+  const payload = {
+    qr: qrString,
+    sourceInfo: {
+      appIconUrl: process.env.APP_ICON_URL || 'https://bakong.nbc.gov.kh/images/logo.svg',
+      appName: process.env.APP_NAME || 'CS Drone Store',
+      appDeepLinkCallback:
+        process.env.APP_DEEPLINK_CALLBACK ||
+        process.env.FRONTEND_URL ||
+        'https://ai.fit.num.edu.kh',
+    },
+  };
 
-    if (
-      response.status === 200 &&
-      response.data?.responseCode === 0 &&
-      response.data?.data?.shortLink
-    ) {
-      return response.data.data.shortLink;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await axios.post(
+        `${BAKONG_BASE_URL}/v1/generate_deeplink_by_qr`,
+        payload,
+        {
+          headers: {
+            Authorization: `Bearer ${BAKONG_TOKEN}`,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          timeout: 15000,
+          validateStatus: () => true,
+        }
+      );
+
+      const shortLink = response.data?.data?.shortLink;
+
+      console.log('[Bakong Deeplink]', {
+        attempt,
+        status: response.status,
+        responseCode: response.data?.responseCode,
+        message: response.data?.responseMessage,
+        shortLink,
+      });
+
+      if (
+        response.status === 200 &&
+        response.data?.responseCode === 0 &&
+        typeof shortLink === 'string'
+      ) {
+        return shortLink;
+      }
+    } catch (error: any) {
+      console.warn('[Bakong Deeplink ERROR]', error?.message || error);
     }
 
-    console.warn('[Bakong Deeplink Failed]:', response.status);
-    return undefined;
-  } catch (error: any) {
-    console.warn('[Bakong Deeplink ERROR]:', error?.message || error);
-    return undefined;
+    await new Promise((resolve) => setTimeout(resolve, 1500 * attempt));
   }
+
+  return undefined;
 }
 
 async function checkBakongPayment(md5: string) {
@@ -292,11 +310,11 @@ async function sendTelegramMessage(payment: Transaction, customer: any) {
   const productList =
     payment.items.length > 0
       ? payment.items
-          .map(
-            (item, index) =>
-              `${index + 1}. ${item.name}\nQty: ${item.quantity} x $${item.price}`
-          )
-          .join('\n\n')
+        .map(
+          (item, index) =>
+            `${index + 1}. ${item.name}\nQty: ${item.quantity} x $${item.price}`
+        )
+        .join('\n\n')
       : 'No items';
 
   const text = [
@@ -460,7 +478,7 @@ app.put(
       try {
         const parsed = JSON.parse(String(req.body.keepImages));
         if (Array.isArray(parsed)) keepImages = parsed;
-      } catch {}
+      } catch { }
     }
 
     const finalImages = [...keepImages, ...uploadedImages].slice(0, 10);

@@ -77,8 +77,8 @@ export default function PaymentModal({ checkout, cart }: any) {
 
                             <div
                                 className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold ${isExpired
-                                        ? 'bg-red-100 text-red-700'
-                                        : 'bg-slate-100 text-slate-700'
+                                    ? 'bg-red-100 text-red-700'
+                                    : 'bg-slate-100 text-slate-700'
                                     }`}
                             >
                                 <Clock3 className="h-4 w-4 text-amber-500" />
@@ -100,11 +100,20 @@ export default function PaymentModal({ checkout, cart }: any) {
                         ) : (
                             <div className="mt-4 grid gap-3 sm:grid-cols-2">
                                 <button
-                                    onClick={() => openBakongDeepLink(checkout.checkoutData?.deepLink)}
+                                    onClick={() => {
+                                        const link = checkout.checkoutData?.deepLink;
+
+                                        if (!link) {
+                                            alert('Bakong deeplink is not available. Please scan the QR code.');
+                                            return;
+                                        }
+
+                                        window.location.href = link;
+                                    }}
                                     disabled={!checkout.checkoutData?.deepLink}
-                                    className="flex h-12 w-full items-center justify-center rounded-2xl bg-blue-600 font-semibold text-white disabled:opacity-50"
+                                    className="flex h-12 w-full items-center justify-center rounded-2xl bg-blue-600 font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
                                 >
-                                    Open Bakong App
+                                    {checkout.checkoutData?.deepLink ? 'Open Bakong App' : 'Scan QR with Bakong App'}
                                 </button>
 
                                 <button
