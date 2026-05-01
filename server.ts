@@ -33,7 +33,11 @@ fs.mkdirSync(PRODUCT_UPLOAD_DIR, { recursive: true });
 
 app.use(
   cors({
-    origin: [FRONTEND_URL, 'http://localhost:3000'],
+    origin: [
+      'https://ai.fit.num.edu.kh',
+      'http://localhost:5173',
+      'http://localhost:3000',
+    ],
     credentials: true,
   })
 );

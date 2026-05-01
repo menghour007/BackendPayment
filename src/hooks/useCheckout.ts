@@ -15,6 +15,7 @@ type Props = {
 };
 
 export function useCheckout({ cartItems, grandTotal, clearCart }: Props) {
+    const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
     const [isCheckoutFormOpen, setIsCheckoutFormOpen] = useState(false);
     const [isPaymentOpen, setIsPaymentOpen] = useState(false);
     const [isMapOpen, setIsMapOpen] = useState(false);
@@ -141,7 +142,7 @@ export function useCheckout({ cartItems, grandTotal, clearCart }: Props) {
 
             const orderId = `ORDER-${Date.now()}`;
 
-            const res = await fetch('/api/generate-khqr', {
+            const res = await fetch(`${API}/generate-khqr`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -176,7 +177,7 @@ export function useCheckout({ cartItems, grandTotal, clearCart }: Props) {
 
     async function reverseGeocode(lat: number, lng: number) {
         try {
-            const res = await fetch(`/api/reverse-geocode?lat=${lat}&lng=${lng}`);
+            const res = await fetch(`${API}/reverse-geocode?lat=${lat}&lng=${lng}`);
             const data = await res.json();
 
             setAddressText(data?.address || `${lat}, ${lng}`);
@@ -223,7 +224,7 @@ export function useCheckout({ cartItems, grandTotal, clearCart }: Props) {
 
         const interval = setInterval(async () => {
             try {
-                const res = await fetch(`/api/check-status/${checkoutData.paymentId}`);
+                const res = await fetch(`${API}/check-status/${checkoutData.paymentId}`);
                 const data = await res.json();
 
                 if (data?.status === 'COMPLETED') {
@@ -260,7 +261,7 @@ export function useCheckout({ cartItems, grandTotal, clearCart }: Props) {
                     clearCart();
                     clearInterval(interval);
 
-                    fetch('/api/notify-telegram', {
+                    fetch(`${API}/notify-telegram`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({

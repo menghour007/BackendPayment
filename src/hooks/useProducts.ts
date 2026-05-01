@@ -6,12 +6,14 @@ export function useProducts() {
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [productError, setProductError] = useState('');
 
+  const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
   async function fetchProducts() {
     try {
       setLoadingProducts(true);
       setProductError('');
 
-      const res = await fetch('/api/products');
+      const res = await fetch(`${API}/api/products`);
       const data = await res.json();
 
       if (!res.ok) throw new Error(data?.error || 'Failed to load products');
