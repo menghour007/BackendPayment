@@ -111,7 +111,7 @@ export default function MapPickerModal({ checkout }: any) {
               <Marker position={[checkout.selectedLat, checkout.selectedLng]} />
             )}
           </MapContainer>
-        </div>
+        </div>       
 
         <div className="border-t border-slate-200 px-4 py-3">
           <button

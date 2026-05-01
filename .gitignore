@@ -1,11 +1,5 @@
-node_modules/
-build/
-dist/
-coverage/
-.DS_Store
-*.log
-.env*
-!.env.example
-data/transactions.json
-data/
-uploads/
+node_modules
+.env
+dist
+uploads
+stderr.log

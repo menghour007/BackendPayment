@@ -23,7 +23,9 @@ const UPLOAD_DIR = path.join(process.cwd(), 'uploads');
 const PRODUCT_UPLOAD_DIR = path.join(UPLOAD_DIR, 'products');
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-if (!fs.existsSync(PRODUCT_UPLOAD_DIR)) fs.mkdirSync(PRODUCT_UPLOAD_DIR, { recursive: true });
+if (!fs.existsSync(PRODUCT_UPLOAD_DIR)) {
+  fs.mkdirSync(PRODUCT_UPLOAD_DIR, { recursive: true });
+}
 
 const upload = multer({
   storage: multer.diskStorage({
@@ -46,17 +48,37 @@ const upload = multer({
   },
 });
 
-const BAKONG_BASE_URL = (process.env.BAKONG_BASE_URL || 'https://api-bakong.nbc.gov.kh').trim();
+const BAKONG_BASE_URL = (
+  process.env.BAKONG_BASE_URL || 'https://api-bakong.nbc.gov.kh'
+).trim();
 const BAKONG_TOKEN = (process.env.BAKONG_TOKEN || '').trim();
-const BAKONG_MERCHANT_ID = (process.env.BAKONG_MERCHANT_ID || 'lim_menghour@bkrt').trim();
-const BAKONG_MERCHANT_NAME = (process.env.BAKONG_MERCHANT_NAME || 'MENGHOUR LIM').replace(/^"|"$/g, '').trim();
-const BAKONG_MERCHANT_CITY = (process.env.BAKONG_MERCHANT_CITY || 'PHNOM PENH').replace(/^"|"$/g, '').trim();
-const BAKONG_ACCOUNT_ID = (process.env.BAKONG_ACCOUNT_ID || BAKONG_MERCHANT_ID).trim();
-const PAYMENT_TIMEOUT_SECONDS = Number(process.env.PAYMENT_TIMEOUT_SECONDS || 80);
+const BAKONG_MERCHANT_ID = (
+  process.env.BAKONG_MERCHANT_ID || 'lim_menghour@bkrt'
+).trim();
+const BAKONG_MERCHANT_NAME = (
+  process.env.BAKONG_MERCHANT_NAME || 'MENGHOUR LIM'
+)
+  .replace(/^"|"$/g, '')
+  .trim();
+const BAKONG_MERCHANT_CITY = (
+  process.env.BAKONG_MERCHANT_CITY || 'PHNOM PENH'
+)
+  .replace(/^"|"$/g, '')
+  .trim();
+const BAKONG_ACCOUNT_ID = (
+  process.env.BAKONG_ACCOUNT_ID || BAKONG_MERCHANT_ID
+).trim();
+const PAYMENT_TIMEOUT_SECONDS = Number(
+  process.env.PAYMENT_TIMEOUT_SECONDS || 80
+);
 
-const APP_ICON_URL = (process.env.APP_ICON_URL || 'https://bakong.nbc.gov.kh/images/logo.svg').trim();
+const APP_ICON_URL = (
+  process.env.APP_ICON_URL || 'https://bakong.nbc.gov.kh/images/logo.svg'
+).trim();
 const APP_NAME = (process.env.APP_NAME || 'CS Drone Store').trim();
-const APP_DEEPLINK_CALLBACK = (process.env.APP_DEEPLINK_CALLBACK || 'https://bakong.nbc.gov.kh/').trim();
+const APP_DEEPLINK_CALLBACK = (
+  process.env.APP_DEEPLINK_CALLBACK || 'https://bakong.nbc.gov.kh/'
+).trim();
 
 const TELEGRAM_BOT_TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
 const TELEGRAM_CHAT_ID = (process.env.TELEGRAM_CHAT_ID || '').trim();
@@ -134,8 +156,11 @@ const productDb = {
           id: crypto.randomUUID(),
           name: 'DJI Air 3',
           price: 0.01,
-          image: 'https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&fit=crop&w=1200&q=80',
-          images: ['https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&fit=crop&w=1200&q=80'],
+          image:
+            'https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&fit=crop&w=1200&q=80',
+          images: [
+            'https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&fit=crop&w=1200&q=80',
+          ],
           badge: 'NEW',
           category: 'Drone',
           stock: 10,
@@ -145,8 +170,11 @@ const productDb = {
           id: crypto.randomUUID(),
           name: 'FPV Racing Drone',
           price: 28,
-          image: 'https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=1200&q=80',
-          images: ['https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=1200&q=80'],
+          image:
+            'https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=1200&q=80',
+          images: [
+            'https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=1200&q=80',
+          ],
           badge: 'HOT',
           category: 'Drone',
           stock: 8,
@@ -171,6 +199,41 @@ const productDb = {
     fs.writeFileSync(PRODUCTS_FILE, JSON.stringify(data, null, 2), 'utf-8');
   },
 };
+
+/* IMAGE DELETE HELPERS */
+function isLocalUploadImage(imageUrl?: string) {
+  return typeof imageUrl === 'string' && imageUrl.startsWith('/uploads/products/');
+}
+
+function imageUrlToFilePath(imageUrl: string) {
+  const filename = path.basename(imageUrl);
+  return path.join(PRODUCT_UPLOAD_DIR, filename);
+}
+
+function deleteImageFile(imageUrl?: string) {
+  if (!isLocalUploadImage(imageUrl)) return;
+
+  const filePath = imageUrlToFilePath(imageUrl!);
+
+  try {
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+      console.log('[Image Deleted]:', filePath);
+    }
+  } catch (error) {
+    console.error('[Image Delete Error]:', error);
+  }
+}
+
+function deleteProductImages(product: Product) {
+  const images = product.images?.length ? product.images : [product.image];
+
+  const uniqueImages = Array.from(new Set(images.filter(Boolean)));
+
+  uniqueImages.forEach((imageUrl) => {
+    deleteImageFile(imageUrl);
+  });
+}
 
 function requireAuth(req: any, res: any, next: any) {
   if (!req.session?.user) {
@@ -219,21 +282,30 @@ async function generateBakongDeepLink(qrString: string): Promise<string | undefi
           'Content-Type': 'application/json',
         },
         timeout: 10000,
+        validateStatus: () => true,
       }
     );
 
-    if (response.data?.responseCode === 0 && response.data?.data?.shortLink) {
+    if (
+      response.status === 200 &&
+      response.data?.responseCode === 0 &&
+      response.data?.data?.shortLink
+    ) {
       return response.data.data.shortLink;
     }
 
+    console.warn('[Bakong Deeplink Failed]:', response.status, response.data);
     return undefined;
   } catch (error: any) {
-    console.error('[Bakong Deeplink ERROR]:', error?.response?.data || error?.message || error);
+    console.warn('[Bakong Deeplink ERROR]:', error?.message || error);
     return undefined;
   }
 }
 
-async function sendTelegramMessage(payment: Transaction, customer?: CustomerPayload) {
+async function sendTelegramMessage(
+  payment: Transaction,
+  customer?: CustomerPayload
+) {
   if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
     console.log('[Telegram] Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID');
     return;
@@ -242,11 +314,12 @@ async function sendTelegramMessage(payment: Transaction, customer?: CustomerPayl
   const productList =
     payment.items.length > 0
       ? payment.items
-          .map(
-            (item, index) =>
-              `${index + 1}. ${item.name}\n   Qty: ${item.quantity} x $${item.price.toFixed(2)}`
-          )
-          .join('\n\n')
+        .map(
+          (item, index) =>
+            `${index + 1}. ${item.name}\n   Qty: ${item.quantity
+            } x $${item.price.toFixed(2)}`
+        )
+        .join('\n\n')
       : 'No items';
 
   const mapLink =
@@ -256,17 +329,17 @@ async function sendTelegramMessage(payment: Transaction, customer?: CustomerPayl
 
   const customerInfo = customer
     ? [
-        '',
-        'Customer:',
-        `Name: ${customer.name || '-'}`,
-        `Phone: ${customer.phone || '-'}`,
-        `Address: ${customer.province || '-'}`,
-        `Province: ${customer.district || '-'}`,
-        `Note: ${customer.addressNote || '-'}`,
-        `Telegram: ${customer.telegramEnabled ? 'Yes' : 'No'}`,
-        `Payment: ${customer.paymentMethod || '-'}`,
-        mapLink ? `Google Map: ${mapLink}` : 'Google Map: -',
-      ].join('\n')
+      '',
+      'Customer:',
+      `Name: ${customer.name || '-'}`,
+      `Phone: ${customer.phone || '-'}`,
+      `Address: ${customer.province || '-'}`,
+      `Province: ${customer.district || '-'}`,
+      `Note: ${customer.addressNote || '-'}`,
+      `Telegram: ${customer.telegramEnabled ? 'Yes' : 'No'}`,
+      `Payment: ${customer.paymentMethod || '-'}`,
+      mapLink ? `Google Map: ${mapLink}` : 'Google Map: -',
+    ].join('\n')
     : '';
 
   const text = [
@@ -284,10 +357,13 @@ async function sendTelegramMessage(payment: Transaction, customer?: CustomerPayl
     'Payment successful',
   ].join('\n');
 
-  await axios.post(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-    chat_id: TELEGRAM_CHAT_ID,
-    text,
-  });
+  await axios.post(
+    `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
+    {
+      chat_id: TELEGRAM_CHAT_ID,
+      text,
+    }
+  );
 }
 
 async function startServer() {
@@ -349,106 +425,175 @@ async function startServer() {
     return res.json(products.filter((product) => product.active !== false));
   });
 
-  app.post('/api/products', requireAuth, upload.array('images', 10), (req, res) => {
-    const name = String(req.body?.name || '').trim();
-    const price = Number(req.body?.price);
-    const files = (req.files as Express.Multer.File[]) || [];
-    const images = files.map((file) => `/uploads/products/${file.filename}`);
+  app.post(
+    '/api/products',
+    requireAuth,
+    upload.array('images', 10),
+    (req, res) => {
+      const name = String(req.body?.name || '').trim();
+      const price = Number(req.body?.price);
+      const files = (req.files as Express.Multer.File[]) || [];
+      const images = files.map((file) => `/uploads/products/${file.filename}`);
 
-    if (!name) return res.status(400).json({ error: 'Product name is required' });
-    if (!Number.isFinite(price) || price <= 0) {
-      return res.status(400).json({ error: 'Valid price is required' });
+      if (!name) {
+        deleteUploadedFiles(files);
+        return res.status(400).json({ error: 'Product name is required' });
+      }
+
+      if (!Number.isFinite(price) || price <= 0) {
+        deleteUploadedFiles(files);
+        return res.status(400).json({ error: 'Valid price is required' });
+      }
+
+      if (images.length === 0) {
+        return res.status(400).json({ error: 'Please upload at least 1 image' });
+      }
+
+      const products = productDb.read();
+
+      const product: Product = {
+        id: crypto.randomUUID(),
+        name,
+        price,
+        description: req.body?.description || '',
+        originalPrice: req.body?.originalPrice
+          ? Number(req.body.originalPrice)
+          : undefined,
+        image: images[0],
+        images,
+        badge: req.body?.badge || undefined,
+        category: req.body?.category || undefined,
+        stock: Number(req.body?.stock || 0),
+        active: req.body?.active !== 'false',
+      };
+
+      products.push(product);
+      productDb.write(products);
+
+      return res.status(201).json(product);
     }
-    if (images.length === 0) {
-      return res.status(400).json({ error: 'Please upload at least 1 image' });
+  );
+
+  app.put(
+    '/api/products/:id',
+    requireAuth,
+    upload.array('images', 10),
+    (req, res) => {
+      const { id } = req.params;
+
+      const products = productDb.read();
+      const index = products.findIndex((product) => product.id === id);
+
+      const files = (req.files as Express.Multer.File[]) || [];
+
+      if (index === -1) {
+        deleteUploadedFiles(files);
+        return res.status(404).json({ error: 'Product not found' });
+      }
+
+      const oldProduct = products[index];
+
+      const name = String(req.body?.name || '').trim();
+      const price = Number(req.body?.price);
+
+      if (!name) {
+        deleteUploadedFiles(files);
+        return res.status(400).json({ error: 'Product name is required' });
+      }
+
+      if (!Number.isFinite(price) || price <= 0) {
+        deleteUploadedFiles(files);
+        return res.status(400).json({ error: 'Valid price is required' });
+      }
+
+      const uploadedImages = files.map(
+        (file) => `/uploads/products/${file.filename}`
+      );
+
+      const oldImages =
+        oldProduct.images && oldProduct.images.length > 0
+          ? oldProduct.images
+          : [oldProduct.image].filter(Boolean);
+
+      // Default: keep all old images
+      let keepImages: string[] = oldImages;
+
+      // If frontend sends keepImages, use it
+      if (req.body?.keepImages) {
+        try {
+          const parsed = JSON.parse(String(req.body.keepImages));
+          keepImages = Array.isArray(parsed) ? parsed : oldImages;
+        } catch {
+          keepImages = oldImages;
+        }
+      }
+
+      // Delete only old images that user removed
+      const removedImages = oldImages.filter(
+        (img) => !keepImages.includes(img)
+      );
+
+      removedImages.forEach((img) => {
+        deleteImageFile(img);
+      });
+
+      // Keep selected old images + add new uploaded images
+      const finalImages = [...keepImages, ...uploadedImages].slice(0, 10);
+
+      if (finalImages.length === 0) {
+        deleteUploadedFiles(files);
+        return res
+          .status(400)
+          .json({ error: 'Product must have at least 1 image' });
+      }
+
+      products[index] = {
+        ...oldProduct,
+        name,
+        price,
+        originalPrice: req.body?.originalPrice
+          ? Number(req.body.originalPrice)
+          : undefined,
+        image: finalImages[0],
+        images: finalImages,
+        badge: req.body?.badge || undefined,
+        category: req.body?.category || undefined,
+        stock: Number(req.body?.stock || 0),
+        description: req.body?.description || undefined,
+        active: req.body?.active !== 'false',
+      };
+
+      productDb.write(products);
+
+      return res.json(products[index]);
     }
-
-    const products = productDb.read();
-
-    const product: Product = {
-      id: crypto.randomUUID(),
-      name,
-      price,
-      description: req.body?.description || '',
-      originalPrice: req.body?.originalPrice ? Number(req.body.originalPrice) : undefined,
-      image: images[0],
-      images,
-      badge: req.body?.badge || undefined,
-      category: req.body?.category || undefined,
-      stock: Number(req.body?.stock || 0),
-      active: req.body?.active !== 'false',
-    };
-
-    products.push(product);
-    productDb.write(products);
-
-    return res.status(201).json(product);
-  });
-
-  app.put('/api/products/:id', requireAuth, upload.array('images', 10), (req, res) => {
-    const { id } = req.params;
-    const products = productDb.read();
-    const index = products.findIndex((product) => product.id === id);
-
-    if (index === -1) {
-      return res.status(404).json({ error: 'Product not found' });
-    }
-
-    const name = String(req.body?.name || '').trim();
-    const price = Number(req.body?.price);
-
-    if (!name) return res.status(400).json({ error: 'Product name is required' });
-    if (!Number.isFinite(price) || price <= 0) {
-      return res.status(400).json({ error: 'Valid price is required' });
-    }
-
-    const files = (req.files as Express.Multer.File[]) || [];
-    const uploadedImages = files.map((file) => `/uploads/products/${file.filename}`);
-
-    const oldImages =
-      products[index].images && products[index].images.length > 0
-        ? products[index].images
-        : [products[index].image].filter(Boolean);
-
-    const finalImages = uploadedImages.length > 0 ? uploadedImages : oldImages;
-
-    products[index] = {
-      ...products[index],
-      name,
-      price,
-      originalPrice: req.body?.originalPrice ? Number(req.body.originalPrice) : undefined,
-      image: finalImages[0],
-      images: finalImages,
-      badge: req.body?.badge || undefined,
-      category: req.body?.category || undefined,
-      stock: Number(req.body?.stock || 0),
-      description: req.body?.description || undefined,
-      active: req.body?.active !== 'false',
-    };
-
-    productDb.write(products);
-
-    return res.json(products[index]);
-  });
+  );
 
   app.delete('/api/products/:id', requireAuth, (req, res) => {
     const { id } = req.params;
-    const products = productDb.read();
-    const nextProducts = products.filter((product) => product.id !== id);
 
-    if (nextProducts.length === products.length) {
+    const products = productDb.read();
+    const product = products.find((product) => product.id === id);
+
+    if (!product) {
       return res.status(404).json({ error: 'Product not found' });
     }
 
+    deleteProductImages(product);
+
+    const nextProducts = products.filter((product) => product.id !== id);
     productDb.write(nextProducts);
 
     return res.json({ success: true });
   });
 
   app.get('/api/transactions', (_req, res) => {
-    const transactions = db.read().sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+    const transactions = db
+      .read()
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
 
     res.json(transactions);
   });
@@ -462,17 +607,20 @@ async function startServer() {
         return res.status(400).json({ error: 'Missing lat/lng' });
       }
 
-      const response = await axios.get('https://nominatim.openstreetmap.org/reverse', {
-        params: {
-          format: 'jsonv2',
-          lat,
-          lon: lng,
-        },
-        headers: {
-          'User-Agent': 'cs-drone-store/1.0',
-        },
-        timeout: 10000,
-      });
+      const response = await axios.get(
+        'https://nominatim.openstreetmap.org/reverse',
+        {
+          params: {
+            format: 'jsonv2',
+            lat,
+            lon: lng,
+          },
+          headers: {
+            'User-Agent': 'cs-drone-store/1.0',
+          },
+          timeout: 10000,
+        }
+      );
 
       return res.json({
         address: response.data?.display_name || '',
@@ -487,10 +635,12 @@ async function startServer() {
   app.post('/api/generate-khqr', async (req, res) => {
     try {
       const rawAmount = Number(req.body?.amount);
-      const currencyType: 'USD' | 'KHR' = req.body?.currency === 'KHR' ? 'KHR' : 'USD';
+      const currencyType: 'USD' | 'KHR' =
+        req.body?.currency === 'KHR' ? 'KHR' : 'USD';
 
       const description =
-        typeof req.body?.description === 'string' && req.body.description.trim()
+        typeof req.body?.description === 'string' &&
+          req.body.description.trim()
           ? req.body.description.trim()
           : 'Payment';
 
@@ -506,7 +656,10 @@ async function startServer() {
         merchantName: BAKONG_MERCHANT_NAME,
         merchantCity: BAKONG_MERCHANT_CITY || 'PHNOM PENH',
         currency: currencyType === 'KHR' ? CURRENCY.KHR : CURRENCY.USD,
-        amount: currencyType === 'USD' ? Number(rawAmount.toFixed(2)) : Math.round(rawAmount),
+        amount:
+          currencyType === 'USD'
+            ? Number(rawAmount.toFixed(2))
+            : Math.round(rawAmount),
         countryCode: COUNTRY.KH,
         merchantCategoryCode: '5999',
         expirationTimestamp: Date.now() + PAYMENT_TIMEOUT_SECONDS * 1000,
@@ -517,7 +670,9 @@ async function startServer() {
       });
 
       if (!result?.data?.qr || !result?.data?.md5) {
-        return res.status(500).json({ error: 'Failed to generate valid KHQR payload' });
+        return res
+          .status(500)
+          .json({ error: 'Failed to generate valid KHQR payload' });
       }
 
       const qrString = result.data.qr;
@@ -530,7 +685,10 @@ async function startServer() {
       transactions.push({
         id: paymentId,
         status: 'PENDING',
-        amount: currencyType === 'USD' ? rawAmount.toFixed(2) : Math.round(rawAmount).toString(),
+        amount:
+          currencyType === 'USD'
+            ? rawAmount.toFixed(2)
+            : Math.round(rawAmount).toString(),
         currency: currencyType,
         description,
         createdAt: new Date().toISOString(),
@@ -553,7 +711,9 @@ async function startServer() {
     try {
       const { paymentId, customer } = req.body;
       const transactions = db.read();
-      const payment = transactions.find((transaction) => transaction.id === paymentId);
+      const payment = transactions.find(
+        (transaction) => transaction.id === paymentId
+      );
 
       if (!payment) {
         return res.status(404).json({ error: 'Payment not found' });
@@ -563,7 +723,10 @@ async function startServer() {
 
       return res.json({ success: true });
     } catch (error: any) {
-      console.error('[Telegram] Error:', error?.response?.data || error?.message || error);
+      console.error(
+        '[Telegram] Error:',
+        error?.response?.data || error?.message || error
+      );
       return res.status(500).json({ error: 'Failed to send telegram' });
     }
   });
@@ -572,7 +735,9 @@ async function startServer() {
     try {
       const { paymentId } = req.params;
       const transactions = db.read();
-      const payment = transactions.find((transaction) => transaction.id === paymentId);
+      const payment = transactions.find(
+        (transaction) => transaction.id === paymentId
+      );
 
       if (!payment) {
         return res.status(404).json({ error: 'Payment not found' });
@@ -582,9 +747,13 @@ async function startServer() {
         return res.json({ status: 'COMPLETED' });
       }
 
-      const elapsedSeconds = (Date.now() - new Date(payment.createdAt).getTime()) / 1000;
+      const elapsedSeconds =
+        (Date.now() - new Date(payment.createdAt).getTime()) / 1000;
 
-      if (elapsedSeconds > PAYMENT_TIMEOUT_SECONDS && payment.status === 'PENDING') {
+      if (
+        elapsedSeconds > PAYMENT_TIMEOUT_SECONDS &&
+        payment.status === 'PENDING'
+      ) {
         payment.status = 'EXPIRED';
         db.write(transactions);
         return res.json({ status: 'EXPIRED' });
@@ -615,7 +784,10 @@ async function startServer() {
           return res.json({ status: 'COMPLETED' });
         }
       } catch (error: any) {
-        console.error('[Bakong API] Error:', error?.response?.data || error?.message || error);
+        console.error(
+          '[Bakong API] Error:',
+          error?.response?.data || error?.message || error
+        );
       }
 
       return res.json({ status: payment.status });
@@ -656,6 +828,18 @@ async function startServer() {
         ? 'Bakong status/deeplink: enabled'
         : 'Bakong status/deeplink: disabled (missing BAKONG_TOKEN)'
     );
+  });
+}
+
+function deleteUploadedFiles(files: Express.Multer.File[]) {
+  files.forEach((file) => {
+    try {
+      if (fs.existsSync(file.path)) {
+        fs.unlinkSync(file.path);
+      }
+    } catch (error) {
+      console.error('[Uploaded File Cleanup Error]:', error);
+    }
   });
 }
 
